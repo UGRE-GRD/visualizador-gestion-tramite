@@ -1,0 +1,828 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.vt { font-family: var(--font-anthropic-sans); color: var(--color-fg); display: flex; flex-direction: column; gap: var(--cds-gap-xl); }
+.vt h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+.vt h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+.vt .sub { color: var(--color-fg-muted); margin: var(--cds-gap-xs) 0 0; }
+.vt .muted { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.vt .filtros { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: end; }
+.vt .filtros label { display: flex; flex-direction: column; gap: 2px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.vt .filtros .dash-select { min-width: 150px; }
+.vt .btn { font: inherit; font-size: var(--cds-font-size-caption); background: var(--color-panel); color: var(--color-fg); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 6px 10px; cursor: pointer; }
+.vt .btn:hover { border-color: var(--color-fg-muted); }
+.vt .card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); position: relative; }
+.vt .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--cds-gap-md); }
+.vt .kpi .et { display: flex; align-items: center; gap: 6px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.vt .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex: none; }
+.vt .kpi .val { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+.vt .kpi .det { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+.vt .leyenda { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: var(--cds-gap-xs) 0 var(--cds-gap-sm); }
+.vt .leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+.vt .chart-box { position: relative; min-height: 220px; }
+.vt .scroll-y { max-height: 560px; overflow-y: auto; }
+.vt .chart-box text, .vt svg .tick text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
+.vt .tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 8px 10px; font-size: var(--cds-font-size-caption); color: var(--color-fg); min-width: 180px; z-index: 5; }
+.vt .tip b { display: block; margin-bottom: 4px; }
+.vt .tip .fila { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
+.vt .tabla-wrap { overflow-x: auto; }
+.vt table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.vt th { text-align: left; font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+.vt th.ord { cursor: pointer; }
+.vt th.num, .vt td.num { text-align: right; }
+.vt td { padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+.vt td.curso { color: var(--color-fg-muted); font-style: italic; }
+.vt td.mal { color: var(--color-warn); }
+.vt .barra { display: flex; height: 10px; min-width: 120px; gap: 2px; }
+.vt .barra i { display: block; height: 100%; border-radius: 2px; }
+.vt .barra i.curso { opacity: .35; }
+.vt .tabla-ctrl { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: center; margin-bottom: var(--cds-gap-sm); }
+.vt input.buscar { font: inherit; font-size: var(--cds-font-size-caption); padding: 6px 10px; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-bg); color: var(--color-fg); min-width: 220px; }
+.vt .chip { display: inline-flex; gap: 6px; align-items: center; }
+.vt details summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); }
+.vt details ul { margin: var(--cds-gap-sm) 0 0; padding-left: 20px; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); display: flex; flex-direction: column; gap: 4px; }
+.vt .chart-corta { min-height: 90px; margin-bottom: var(--cds-gap-sm); }
+.vt .dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--cds-gap-md); }
+</style>
+
+<div class="vt">
+  <header id="encabezado">
+    <h1>Tiempos de tramitación de recursos de emergencia</h1>
+    <p class="sub" id="resumen-texto">La etapa que más demora es <b data-draw="etapa-larga" class="dash-skeleton">—</b>, con <b data-draw="etapa-larga-valor" class="dash-skeleton">—</b> en el conjunto filtrado. De emergencia a transferencia, un caso completo toma <b data-draw="total-valor" class="dash-skeleton">—</b>.</p>
+    <p class="muted">Fuente: Matriz de Emergencias 2026 (hoja Matriz), un caso por oficio de solicitud. Corte de datos: <span data-draw="corte">—</span>.</p>
+  </header>
+
+  <section id="filtros" class="filtros" aria-label="Filtros">
+    <label>Grupo
+      <select class="dash-select" id="f-grupo" aria-label="Grupo">
+        <option value="">Todos</option>
+        <option value="Delegaciones">Delegaciones</option>
+        <option value="Otras instituciones">Otras instituciones</option>
+      </select>
+    </label>
+    <label>Tipo de institución<select class="dash-select" data-draw="f-tipo" aria-label="Tipo de institución"></select></label>
+    <label>Región<select class="dash-select" data-draw="f-region" aria-label="Región"></select></label>
+    <label>Tipo de emergencia<select class="dash-select" data-draw="f-emerg" aria-label="Tipo de emergencia"></select></label>
+    <label>Presupuesto<select class="dash-select" data-draw="f-pres" aria-label="Presupuesto"></select></label>
+    <label>Medida
+      <select class="dash-select" id="f-medida" aria-label="Medida">
+        <option value="promedio">Promedio</option>
+        <option value="mediana">Mediana</option>
+      </select>
+    </label>
+    <label>Unidad
+      <select class="dash-select" id="f-unidad" aria-label="Unidad">
+        <option value="dias">Días corridos</option>
+        <option value="habiles">Días hábiles</option>
+      </select>
+    </label>
+    <button class="btn" id="limpiar" type="button">Limpiar filtros</button>
+    <span class="chip" data-draw="chip-inst"></span>
+  </section>
+
+  <section id="kpis" class="kpis" data-source="resumen">
+    <div class="card kpi" id="kpi-monto">
+      <div class="et">Oficios y monto solicitado</div>
+      <div class="val"><span data-draw="kpi-monto" data-source="totales" data-field="monto" data-row="0" class="dash-skeleton">—</span></div>
+      <div class="det"><span data-draw="kpi-oficios" data-source="totales" data-field="oficios" data-row="0">—</span> oficios de solicitud</div>
+    </div>
+    <div class="card kpi" id="kpi-e1">
+      <div class="et"><span class="sw" data-swatch="0"></span>1. Emergencia → Oficio de solicitud</div>
+      <div class="val"><span data-draw="kpi-e1" data-source="resumen" data-field="valor" data-where="clave=e1" class="dash-skeleton">—</span></div>
+      <div class="det" data-draw="kpi-e1-det">—</div>
+    </div>
+    <div class="card kpi" id="kpi-e2">
+      <div class="et"><span class="sw" data-swatch="1"></span>2. Oficio → Resolución de transferencia</div>
+      <div class="val"><span data-draw="kpi-e2" data-source="resumen" data-field="valor" data-where="clave=e2" class="dash-skeleton">—</span></div>
+      <div class="det" data-draw="kpi-e2-det">—</div>
+    </div>
+    <div class="card kpi" id="kpi-e3">
+      <div class="et"><span class="sw" data-swatch="2"></span>3. Resolución → Transferencia</div>
+      <div class="val"><span data-draw="kpi-e3" data-source="resumen" data-field="valor" data-where="clave=e3" class="dash-skeleton">—</span></div>
+      <div class="det" data-draw="kpi-e3-det">—</div>
+    </div>
+    <div class="card kpi" id="kpi-total">
+      <div class="et">Total: Emergencia → Transferencia</div>
+      <div class="val"><span data-draw="kpi-total" data-source="resumen" data-field="valor" data-where="clave=total" class="dash-skeleton">—</span></div>
+      <div class="det" data-draw="kpi-total-det">—</div>
+    </div>
+  </section>
+
+  <div class="dos">
+    <section class="card" id="por-grupo">
+      <h2>Delegaciones frente a otras instituciones</h2>
+      <p class="muted">Delegaciones agrupa las Delegaciones Presidenciales Regionales y Provinciales. Otras instituciones incluye SENAPRED, JUNAEB, CONAF, municipios y otros organismos. Haga clic en una barra para filtrar la página por ese grupo.</p>
+      <div class="leyenda">
+        <span><i class="sw" data-swatch="0"></i>1. Emergencia → Oficio</span>
+        <span><i class="sw" data-swatch="1"></i>2. Oficio → Resolución</span>
+        <span><i class="sw" data-swatch="2"></i>3. Resolución → Transferencia</span>
+      </div>
+      <div class="chart-box chart-corta" data-draw="grupos" data-source="por_grupo"></div>
+      <div class="tabla-wrap">
+        <table data-source="por_grupo" data-row-key="nombre">
+          <thead><tr><th data-field="nombre">Grupo</th><th class="num" data-field="casos">Oficios</th><th class="num" data-field="monto">Monto solicitado</th><th class="num" data-field="e1">Etapa 1</th><th class="num" data-field="e2">Etapa 2</th><th class="num" data-field="e3">Etapa 3</th><th class="num" data-field="total">Suma</th></tr></thead>
+          <tbody data-draw="grupos-tabla"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="por-region">
+      <h2>Delegaciones agrupadas por región</h2>
+      <p class="muted">Solo oficios de Delegaciones Regionales y Provinciales, reunidos por la región de la Matriz. Haga clic en una región para desplegar sus delegaciones, primero la Regional (DPR) y luego las Provinciales (DPP). Haga clic en una delegación para ver solo sus oficios en la tabla.</p>
+      <div class="leyenda">
+        <span><i class="sw" data-swatch="0"></i>1. Emergencia → Oficio</span>
+        <span><i class="sw" data-swatch="1"></i>2. Oficio → Resolución</span>
+        <span><i class="sw" data-swatch="2"></i>3. Resolución → Transferencia</span>
+      </div>
+      <div class="chart-box" data-draw="regiones" data-source="por_region"></div>
+    </section>
+  </div>
+
+  <section class="card" id="por-institucion">
+    <h2>Duración de cada etapa por institución</h2>
+    <p class="muted">Cada barra suma la medida de las tres etapas, calculada sobre los casos que completaron cada etapa. Haga clic en una barra para ver solo los oficios de esa institución.</p>
+    <div class="leyenda">
+      <span><i class="sw" data-swatch="0"></i>1. Emergencia → Oficio</span>
+      <span><i class="sw" data-swatch="1"></i>2. Oficio → Resolución</span>
+      <span><i class="sw" data-swatch="2"></i>3. Resolución → Transferencia</span>
+    </div>
+    <div class="chart-box scroll-y" data-draw="barras" data-source="por_institucion"></div>
+  </section>
+
+  <div class="dos">
+    <section class="card" id="tendencia">
+      <h2>Evolución mensual según fecha del oficio</h2>
+      <p class="muted">Medida de cada etapa para los oficios emitidos cada mes. Los meses recientes de la etapa 3 incluyen solo los casos ya transferidos, por lo que tienden a verse más cortos.</p>
+      <div class="leyenda">
+        <span><i class="sw" data-swatch="0"></i>1. Emergencia → Oficio</span>
+        <span><i class="sw" data-swatch="1"></i>2. Oficio → Resolución</span>
+        <span><i class="sw" data-swatch="2"></i>3. Resolución → Transferencia</span>
+      </div>
+      <div class="chart-box" data-draw="lineas" data-source="tendencia"></div>
+    </section>
+
+    <section class="card" id="calidad">
+      <h2>Estado de los casos y calidad de datos</h2>
+      <p class="muted">Solo las etapas completas entran en los promedios. "En curso" son casos con la etapa iniciada y sin fecha de término al corte. "Inconsistente" son fechas en orden invertido o una fecha de emergencia anterior a 2015.</p>
+      <div class="tabla-wrap">
+        <table data-source="calidad" data-row-key="etapa">
+          <thead><tr><th data-field="etapa">Etapa</th><th class="num" data-field="completa">Completa</th><th class="num" data-field="en_curso">En curso</th><th class="num" data-field="inconsistente">Inconsistente</th><th class="num" data-field="sin_inicio">Sin fecha inicial</th><th class="num" data-field="anulado">Anulado</th></tr></thead>
+          <tbody data-draw="calidad"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <section class="card" id="casos">
+    <h2>Detalle caso a caso por oficio</h2>
+    <div class="tabla-ctrl">
+      <input class="buscar" id="buscar" type="search" placeholder="Buscar N° oficio, institución, comuna…" aria-label="Buscar">
+      <span class="muted" data-draw="conteo">—</span>
+    </div>
+    <div class="tabla-wrap">
+      <table data-source="casos" data-row-key="id_oficio">
+        <thead><tr>
+          <th class="ord" data-ord="n_oficio" data-field="n_oficio">N° oficio</th>
+          <th class="ord" data-ord="f_oficio" data-field="f_oficio">Fecha oficio</th>
+          <th class="ord" data-ord="institucion" data-field="institucion">Institución</th>
+          <th data-field="tipo_emergencia">Emergencia</th>
+          <th class="num ord" data-ord="monto_solicitado" data-field="monto_solicitado">Monto solicitado</th>
+          <th data-field="f_emergencia">Inicio emergencia</th>
+          <th class="num ord" data-ord="e1" data-field="e1_dias">Etapa 1</th>
+          <th data-field="f_resolucion">Fecha resolución</th>
+          <th class="num ord" data-ord="e2" data-field="e2_dias">Etapa 2</th>
+          <th data-field="f_transferencia">Fecha transferencia</th>
+          <th class="num ord" data-ord="e3" data-field="e3_dias">Etapa 3</th>
+          <th class="num ord" data-ord="tot">Total</th>
+          <th data-field="estado">Estado resolución</th>
+          <th>Línea de tiempo</th>
+        </tr></thead>
+        <tbody data-draw="tabla"></tbody>
+      </table>
+    </div>
+    <p class="muted">Las cifras en cursiva son etapas en curso: días transcurridos desde el inicio de la etapa hasta la fecha de corte. ⚠ marca fechas inconsistentes. El orden se cambia haciendo clic en los encabezados.</p>
+    <button class="btn" id="mas" type="button">Mostrar 100 más</button>
+  </section>
+
+  <details id="notas">
+    <summary>Cómo se calculan las etapas y qué hay que tener en cuenta</summary>
+    <ul>
+      <li>Etapa 1: Fecha inicio EE → Fecha oficio. Etapa 2: Fecha oficio → Fecha resolución. Etapa 3: Fecha resolución → Fecha transferencia.</li>
+      <li>Cada caso es un oficio (ID DOC OFICIO). Si un oficio aparece en varias filas de la Matriz (por ejemplo, varias comunas), se usa la fecha más temprana de cada hito y se suman los montos.</li>
+      <li>Fecha transferencia es la que registra la Matriz. Cuando un caso tiene varias transferencias (columna Observaciones), esa fecha corresponde a una sola de ellas, normalmente la primera.</li>
+      <li>Hay oficios en estado "En Trámite" que ya tienen fecha de resolución; aquí cuentan como etapa 2 completa.</li>
+      <li>En emergencias de recursos hídricos, la fecha de inicio de la emergencia puede ser muy anterior al oficio, lo que alarga la etapa 1. La mediana es menos sensible a esos casos.</li>
+      <li>Varias transferencias aparecen con fecha 01-01-2026, anterior a su resolución; se marcan como inconsistentes y no entran en los promedios.</li>
+      <li>Días hábiles: lunes a viernes, descontando feriados nacionales de Chile 2023–2026.</li>
+      <li>Región: cada Delegación (DPR y DPP) se asigna a su región según la división político-administrativa vigente, aunque la Matriz indique otra. Los nombres de región se normalizan (por ejemplo, "Provincia de Ñuble" pasa a "Región de Ñuble").</li>
+      <li>La hoja Devueltos no se incluye; los oficios anulados de la hoja Matriz se muestran como "Anulado".</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+(function () {
+  const ETAPAS = ['e1', 'e2', 'e3'];
+  window.vtEtapas = ETAPAS;
+  window.vtNombres = { e1: '1. Emergencia → Oficio', e2: '2. Oficio → Resolución', e3: '3. Resolución → Transferencia', total: 'Total' };
+  window.vtFiltrar = function (rows, p) {
+    return rows.filter(function (r) {
+      return (!p.tipo || r.tipo_institucion === p.tipo) && (!p.region || r.region === p.region) &&
+        (!p.emerg || r.tipo_emergencia === p.emerg) && (!p.pres || r.presupuesto === p.pres) &&
+        (!p.inst || r.institucion === p.inst) && (!p.grupo || vtGrupo(r) === p.grupo);
+    });
+  };
+  window.vtGrupo = function (r) { return r.tipo_institucion === 'DPR' || r.tipo_institucion === 'DPP' ? 'Delegaciones' : 'Otras instituciones'; };
+  window.vtResumirPor = function (rows, p, clave) {
+    const out = [];
+    for (const [k, rs] of d3.group(rows, clave)) {
+      const o = { nombre: k, casos: rs.length, monto: d3.sum(rs, (r) => r.monto_solicitado || 0) };
+      vtEtapas.forEach((e) => {
+        const c = rs.filter((r) => r['estado_' + e] === 'completa');
+        o[e] = vtMedida(c.map((r) => r[vtCampo(p, e)]), p);
+        o['n_' + e] = c.length;
+      });
+      o.total = Math.round(((o.e1 || 0) + (o.e2 || 0) + (o.e3 || 0)) * 10) / 10;
+      out.push(o);
+    }
+    return out.sort((a, b) => b.total - a.total);
+  };
+  window.vtCampo = function (p, e) { return e + (p.unidad === 'habiles' ? '_habiles' : '_dias'); };
+  window.vtMedida = function (vals, p) {
+    if (!vals.length) return null;
+    const v = p.medida === 'mediana' ? d3.median(vals) : d3.mean(vals);
+    return Math.round(v * 10) / 10;
+  };
+  window.vtUnidad = function (p) { return p.unidad === 'habiles' ? 'días hábiles' : 'días'; };
+  window.vtFmt = function (v) { return v == null ? '—' : d3.format(',.1~f')(v).replace(/,/g, '.').replace(/\.(\d)$/, ',$1'); };
+  window.vtFmtFecha = function (s) { return s ? s.slice(8, 10) + '-' + s.slice(5, 7) + '-' + s.slice(0, 4) : '—'; };
+  window.vtColor = function (i) { return dash.colors[i]; };
+  window.vtMiles = function (v) { return d3.format(',.0f')(v).replace(/,/g, '.'); };
+  window.vtFmtMonto = function (v) {
+    if (v == null) return '—';
+    if (Math.abs(v) >= 1e6) return '$' + d3.format(',.1f')(v / 1e6).replace(/,/g, '_').replace('.', ',').replace(/_/g, '.') + ' MM';
+    return '$' + vtMiles(v);
+  };
+})();
+
+dash.calc('resumen', {
+  title: 'Duración de cada etapa (filtrado)',
+  description: 'Promedio o mediana de cada etapa sobre los oficios que la completaron, según filtros, medida y unidad elegidos. El total usa solo los casos con las tres etapas completas.',
+  inputs: ['casos'],
+  fn: (casos) => {
+    const p = dash.params();
+    const rows = vtFiltrar(casos, p);
+    const out = vtEtapas.map((e) => {
+      const comp = rows.filter((r) => r['estado_' + e] === 'completa');
+      return { clave: e, etapa: vtNombres[e], valor: vtMedida(comp.map((r) => r[vtCampo(p, e)]), p),
+        casos: comp.length, en_curso: rows.filter((r) => r['estado_' + e] === 'en_curso').length };
+    });
+    const full = rows.filter((r) => vtEtapas.every((e) => r['estado_' + e] === 'completa'));
+    out.push({ clave: 'total', etapa: 'Total', valor: vtMedida(full.map((r) => vtEtapas.reduce((s, e) => s + r[vtCampo(p, e)], 0)), p),
+      casos: full.length, en_curso: rows.length - full.length });
+    return out;
+  }
+});
+
+dash.calc('por_institucion', {
+  title: 'Duración por institución (filtrado)',
+  description: 'Medida de cada etapa por institución (SENAPRED, cada Delegación y otros), sobre los oficios que completaron cada etapa.',
+  inputs: ['casos'],
+  fn: (casos) => {
+    const p = Object.assign({}, dash.params(), { inst: '' });
+    const rows = vtFiltrar(casos, p);
+    const g = d3.group(rows, (r) => r.institucion);
+    const out = [];
+    for (const [inst, rs] of g) {
+      const o = { institucion: inst, casos: rs.length, monto: d3.sum(rs, (r) => r.monto_solicitado || 0) };
+      vtEtapas.forEach((e) => {
+        const c = rs.filter((r) => r['estado_' + e] === 'completa');
+        o[e] = vtMedida(c.map((r) => r[vtCampo(p, e)]), p);
+        o['n_' + e] = c.length;
+      });
+      o.total = Math.round(((o.e1 || 0) + (o.e2 || 0) + (o.e3 || 0)) * 10) / 10;
+      out.push(o);
+    }
+    return out.sort((a, b) => b.total - a.total);
+  }
+});
+
+dash.calc('totales', {
+  title: 'Oficios y monto solicitado (filtrado)',
+  description: 'Número de oficios y suma del monto de fondos solicitados en el conjunto filtrado.',
+  inputs: ['casos'],
+  fn: (casos) => {
+    const rows = vtFiltrar(casos, dash.params());
+    return [{ oficios: rows.length, monto: d3.sum(rows, (r) => r.monto_solicitado || 0) }];
+  }
+});
+
+dash.calc('por_grupo', {
+  title: 'Delegaciones frente a otras instituciones (filtrado)',
+  description: 'Medida de cada etapa para Delegaciones (DPR y DPP) y para las demás instituciones, sobre los oficios que completaron cada etapa.',
+  inputs: ['casos'],
+  fn: (casos) => {
+    const p = Object.assign({}, dash.params(), { grupo: '', inst: '' });
+    return vtResumirPor(vtFiltrar(casos, p), p, (r) => vtGrupo(r)).sort((a, b) => d3.ascending(a.nombre, b.nombre));
+  }
+});
+
+dash.calc('por_region', {
+  title: 'Delegaciones por región (filtrado)',
+  description: 'Medida de cada etapa para los oficios de Delegaciones Regionales y Provinciales, agrupados por región.',
+  inputs: ['casos'],
+  fn: (casos) => {
+    const sel = dash.params().region;
+    const p = Object.assign({}, dash.params(), { grupo: 'Delegaciones', region: '', inst: '' });
+    const rows = vtFiltrar(casos, p);
+    const out = [];
+    vtResumirPor(rows, p, (r) => r.region).forEach((reg) => {
+      out.push(Object.assign(reg, { nivel: 'region', region: reg.nombre }));
+      if (reg.nombre !== sel) return;
+      const orden = { DPR: 0, DPP: 1 };
+      const tipo = {};
+      rows.forEach((r) => { tipo[r.institucion] = r.tipo_institucion; });
+      vtResumirPor(rows.filter((r) => r.region === sel), p, (r) => r.institucion)
+        .sort((a, b) => (orden[tipo[a.nombre]] ?? 2) - (orden[tipo[b.nombre]] ?? 2) || d3.ascending(a.nombre, b.nombre))
+        .forEach((d) => out.push(Object.assign(d, { nivel: 'delegacion', region: sel })));
+    });
+    return out;
+  }
+});
+
+dash.calc('tendencia', {
+  title: 'Duración por mes del oficio (filtrado)',
+  description: 'Medida de cada etapa agrupando los oficios por mes de la fecha del oficio, sobre los casos que completaron la etapa.',
+  inputs: ['casos'],
+  fn: (casos) => {
+    const p = dash.params();
+    const rows = vtFiltrar(casos, p).filter((r) => r.f_oficio);
+    const out = [];
+    const g = d3.group(rows, (r) => r.f_oficio.slice(0, 7));
+    for (const [mes, rs] of g) {
+      vtEtapas.forEach((e) => {
+        const c = rs.filter((r) => r['estado_' + e] === 'completa');
+        if (c.length) out.push({ mes: mes, etapa: e, valor: vtMedida(c.map((r) => r[vtCampo(p, e)]), p), casos: c.length });
+      });
+    }
+    return out.sort((a, b) => d3.ascending(a.mes, b.mes));
+  }
+});
+
+dash.calc('calidad', {
+  title: 'Estado de cada etapa (filtrado)',
+  description: 'Número de oficios por estado de cada etapa: completa, en curso, inconsistente, sin fecha inicial o anulado.',
+  inputs: ['casos'],
+  fn: (casos) => {
+    const rows = vtFiltrar(casos, dash.params());
+    return vtEtapas.map((e) => {
+      const c = d3.rollup(rows, (v) => v.length, (r) => r['estado_' + e]);
+      return { etapa: vtNombres[e], completa: c.get('completa') || 0, en_curso: c.get('en_curso') || 0,
+        inconsistente: c.get('inconsistente') || 0, sin_inicio: c.get('sin_inicio') || 0, anulado: c.get('anulado') || 0 };
+    });
+  }
+});
+</script>
+
+<script>
+// Controles fijos: solo escuchan y ajustan su valor.
+(function () {
+  window.vtLimite = 100;
+  window.vtBusqueda = '';
+  window.vtOrden = { campo: 'f_oficio', dir: -1 };
+  document.querySelectorAll('.vt [data-swatch]').forEach((s) => { s.style.background = dash.colors[+s.dataset.swatch]; });
+  document.querySelectorAll('#f-medida').forEach((s) => s.addEventListener('change', () => dash.setParams({ medida: s.value })));
+  document.querySelectorAll('#f-unidad').forEach((s) => s.addEventListener('change', () => dash.setParams({ unidad: s.value })));
+  document.querySelectorAll('#f-grupo').forEach((s) => s.addEventListener('change', () => { dash.setParams({ grupo: s.value }); window.vtLimite = 100; }));
+  document.querySelectorAll('#limpiar').forEach((b) => b.addEventListener('click', () => { dash.resetParams(); window.vtLimite = 100; }));
+  document.querySelectorAll('#buscar').forEach((i) => i.addEventListener('input', () => { window.vtBusqueda = i.value.trim().toLowerCase(); window.vtLimite = 100; dash.draw('tabla'); dash.draw('conteo'); }));
+  document.querySelectorAll('#mas').forEach((b) => b.addEventListener('click', () => { window.vtLimite += 100; dash.draw('tabla'); dash.draw('conteo'); }));
+  document.querySelectorAll('.vt th.ord').forEach((th) => th.addEventListener('click', () => {
+    const c = th.dataset.ord;
+    window.vtOrden = { campo: c, dir: window.vtOrden.campo === c ? -window.vtOrden.dir : -1 };
+    dash.draw('tabla');
+  }));
+  dash.onData(() => {
+    const p = dash.params();
+    document.querySelectorAll('#f-medida').forEach((s) => { s.value = p.medida || 'promedio'; });
+    document.querySelectorAll('#f-unidad').forEach((s) => { s.value = p.unidad || 'dias'; });
+    document.querySelectorAll('#f-grupo').forEach((s) => { s.value = p.grupo || ''; });
+  });
+})();
+</script>
+
+<script>
+// Selectores con opciones desde los datos
+function vtSelect(nombre, campo, param, todos) {
+  dash.draw(nombre, (sel) => {
+    const c = dash.data('casos');
+    const vals = c.status === 'ok' ? Array.from(new Set(c.data.map((r) => r[campo]).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'es')) : [];
+    sel.replaceChildren(new Option(todos, ''), ...vals.map((v) => new Option(v, v)));
+    sel.value = dash.params()[param] || '';
+    sel.onchange = () => { const o = {}; o[param] = sel.value || ''; dash.setParams(o); window.vtLimite = 100; };
+  });
+}
+vtSelect('f-tipo', 'tipo_institucion', 'tipo', 'Todas');
+vtSelect('f-region', 'region', 'region', 'Todas');
+vtSelect('f-emerg', 'tipo_emergencia', 'emerg', 'Todos');
+vtSelect('f-pres', 'presupuesto', 'pres', 'Todos');
+
+dash.draw('chip-inst', (el) => {
+  const inst = dash.params().inst;
+  el.replaceChildren();
+  if (!inst) return;
+  const b = document.createElement('button');
+  b.className = 'btn'; b.type = 'button';
+  b.textContent = 'Institución: ' + inst + '  ✕';
+  b.onclick = () => dash.setParams({ inst: '' });
+  el.append(b);
+});
+
+dash.draw('corte', (el) => {
+  const c = dash.data('casos');
+  const m = (c.meta || []).find((x) => /corte/i.test(x.label));
+  el.textContent = m ? vtFmtFecha(m.value) : '—';
+});
+
+dash.draw('kpi-monto', (el) => {
+  const c = dash.data('totales');
+  el.classList.toggle('dash-skeleton', c.status === 'loading');
+  el.textContent = c.status === 'ok' && Array.isArray(c.data) && c.data[0] ? vtFmtMonto(c.data[0].monto) : '—';
+});
+dash.draw('kpi-oficios', (el) => {
+  const c = dash.data('totales');
+  el.textContent = c.status === 'ok' && Array.isArray(c.data) && c.data[0] ? vtMiles(c.data[0].oficios) : '—';
+});
+
+function vtResumen() {
+  const r = dash.data('resumen');
+  return r.status === 'ok' && Array.isArray(r.data) ? r.data : null;
+}
+['e1', 'e2', 'e3', 'total'].forEach((k) => {
+  dash.draw('kpi-' + k, (el) => {
+    const d = vtResumen();
+    el.classList.toggle('dash-skeleton', !d && dash.data('casos').status === 'loading');
+    if (!d) { el.textContent = '—'; return; }
+    const row = d.find((x) => x.clave === k);
+    el.textContent = row && row.valor != null ? vtFmt(row.valor) : '—';
+  });
+  dash.draw('kpi-' + k + '-det', (el) => {
+    const d = vtResumen();
+    if (!d) { el.textContent = '—'; return; }
+    const p = dash.params();
+    const row = d.find((x) => x.clave === k);
+    const med = p.medida === 'mediana' ? 'Mediana' : 'Promedio';
+    el.textContent = k === 'total'
+      ? med + ' en ' + vtUnidad(p) + ' · ' + d3.format(',')(row.casos).replace(/,/g, '.') + ' casos con las tres etapas completas'
+      : med + ' en ' + vtUnidad(p) + ' · ' + d3.format(',')(row.casos).replace(/,/g, '.') + ' completos · ' + d3.format(',')(row.en_curso).replace(/,/g, '.') + ' en curso';
+  });
+});
+
+dash.draw('etapa-larga', (el) => {
+  const d = vtResumen();
+  el.classList.toggle('dash-skeleton', !d && dash.data('casos').status === 'loading');
+  if (!d) { el.textContent = '—'; return; }
+  const top = d.filter((x) => x.clave !== 'total' && x.valor != null).sort((a, b) => b.valor - a.valor)[0];
+  el.textContent = top ? top.etapa : '—';
+});
+dash.draw('etapa-larga-valor', (el) => {
+  const d = vtResumen();
+  el.classList.toggle('dash-skeleton', !d && dash.data('casos').status === 'loading');
+  if (!d) { el.textContent = '—'; return; }
+  const p = dash.params();
+  const top = d.filter((x) => x.clave !== 'total' && x.valor != null).sort((a, b) => b.valor - a.valor)[0];
+  el.textContent = top ? (p.medida === 'mediana' ? 'una mediana de ' : 'un promedio de ') + vtFmt(top.valor) + ' ' + vtUnidad(p) : '—';
+});
+dash.draw('total-valor', (el) => {
+  const d = vtResumen();
+  el.classList.toggle('dash-skeleton', !d && dash.data('casos').status === 'loading');
+  if (!d) { el.textContent = '—'; return; }
+  const p = dash.params();
+  const t = d.find((x) => x.clave === 'total');
+  el.textContent = t && t.valor != null ? vtFmt(t.valor) + ' ' + vtUnidad(p) + (p.medida === 'mediana' ? ' (mediana)' : ' en promedio') : '—';
+});
+
+dash.draw('calidad', (tb) => {
+  const c = dash.data('calidad');
+  tb.replaceChildren();
+  if (c.status !== 'ok' || !Array.isArray(c.data)) {
+    const tr = tb.insertRow(); const td = tr.insertCell(); td.colSpan = 6;
+    td.textContent = c.status === 'error' ? 'No se pudo calcular el estado de los casos.' : '—';
+    return;
+  }
+  c.data.forEach((r) => {
+    const tr = tb.insertRow();
+    tr.dataset.key = encodeURIComponent(r.etapa);
+    const t0 = tr.insertCell(); t0.textContent = r.etapa;
+    ['completa', 'en_curso', 'inconsistente', 'sin_inicio', 'anulado'].forEach((k) => {
+      const td = tr.insertCell(); td.className = 'num'; td.textContent = d3.format(',')(r[k]).replace(/,/g, '.');
+    });
+  });
+});
+</script>
+
+<script>
+// Barras apiladas genéricas
+window.vtBarras = function (el, c, sel, onPick, aria) {
+  el.replaceChildren();
+  if (c.status !== 'ok' || !Array.isArray(c.data)) {
+    const p = document.createElement('p'); p.className = 'muted';
+    p.textContent = c.status === 'error' ? 'No se pudo dibujar el gráfico.' : '—';
+    el.append(p); return;
+  }
+  const data = c.data;
+  if (!data.length) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'No hay casos con estos filtros.'; el.append(p); return; }
+  const prm = dash.params();
+  const W = Math.max(300, el.clientWidth);
+  const rowH = 22, gap = 6;
+  const meas = d3.select(el).append('svg').attr('width', 10).attr('height', 10);
+  let labW = 0;
+  data.forEach((d) => { const t = meas.append('text').text(d.nombre); labW = Math.max(labW, t.node().getComputedTextLength()); });
+  meas.remove();
+  labW = Math.min(labW + 10, W * 0.42);
+  const m = { t: 4, r: 56, b: 26, l: labW };
+  const H = m.t + m.b + data.length * (rowH + gap);
+  const x = d3.scaleLinear().domain([0, d3.max(data, (d) => d.total) || 1]).nice().range([m.l, W - m.r]);
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', aria);
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor((W - m.l) / 90))))
+    .call((g) => { g.select('.domain').style('stroke', 'var(--cds-chart-axis)'); g.selectAll('.tick line').attr('y2', -(H - m.t - m.b)).style('stroke', 'var(--cds-chart-grid)'); });
+  const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; el.append(tip);
+  const g = svg.selectAll('g.fila').data(data).join('g').attr('class', 'fila').attr('transform', (d, i) => `translate(0,${m.t + i * (rowH + gap)})`).style('cursor', 'pointer');
+  g.append('text').attr('x', m.l - 8).attr('y', rowH / 2).attr('dy', '0.35em').attr('text-anchor', 'end')
+    .style('font-weight', (d) => d.nivel !== 'delegacion' && d.nombre === sel ? '600' : null)
+    .style('fill', (d) => d.nivel === 'delegacion' ? 'var(--color-fg)' : null)
+    .text((d) => {
+      const n = d.nombre.length > 40 ? d.nombre.slice(0, 38) + '…' : d.nombre;
+      if (d.nivel === 'delegacion') return '↳ ' + n;
+      if (d.nivel === 'region') return (d.nombre === sel ? '▾ ' : '▸ ') + n;
+      return n;
+    });
+  g.each(function (d) {
+    let x0 = 0; const gg = d3.select(this);
+    ['e1', 'e2', 'e3'].forEach((e, i) => {
+      const v = d[e] || 0; if (!v) return;
+      const x1 = x(x0) + (x0 ? 1 : 0), w = Math.max(1, x(x0 + v) - x(x0) - (x0 ? 1 : 0) - 1);
+      const hijo = d.nivel === 'delegacion';
+      gg.append('rect').attr('x', x1).attr('y', hijo ? 4 : 0).attr('width', w).attr('height', hijo ? rowH - 8 : rowH).attr('rx', 3).style('fill', dash.colors[i])
+        .style('opacity', !hijo && sel && d.nombre !== sel ? 0.35 : 1);
+      x0 += v;
+    });
+    gg.append('text').attr('x', x(d.total) + 6).attr('y', rowH / 2).attr('dy', '0.35em').text(vtFmt(d.total));
+  });
+  g.append('rect').attr('x', 0).attr('y', -gap / 2).attr('width', W).attr('height', rowH + gap).style('fill', 'transparent')
+    .on('mousemove', function (ev, d) {
+      const [px, py] = d3.pointer(ev, el);
+      tip.replaceChildren();
+      const b = document.createElement('b'); b.textContent = d.nombre; tip.append(b);
+      [['1. Emergencia → Oficio', d.e1, d.n_e1], ['2. Oficio → Resolución', d.e2, d.n_e2], ['3. Resolución → Transferencia', d.e3, d.n_e3]].forEach(([n, v, k], i) => {
+        const f = document.createElement('div'); f.className = 'fila';
+        const a = document.createElement('span'); const sw = document.createElement('i'); sw.className = 'sw'; sw.style.background = dash.colors[i]; sw.style.marginRight = '6px';
+        a.append(sw, n); const s = document.createElement('span'); s.textContent = vtFmt(v) + ' (n=' + k + ')';
+        f.append(a, s); tip.append(f);
+      });
+      const f = document.createElement('div'); f.className = 'fila'; const a = document.createElement('span'); a.textContent = 'Suma · ' + d.casos + ' oficios';
+      const s = document.createElement('span'); s.textContent = vtFmt(d.total) + ' ' + vtUnidad(prm); f.append(a, s); tip.append(f);
+      const fm = document.createElement('div'); fm.className = 'fila'; const am = document.createElement('span'); am.textContent = 'Monto solicitado';
+      const sm = document.createElement('span'); sm.textContent = vtFmtMonto(d.monto); fm.append(am, sm); tip.append(fm);
+      tip.hidden = false;
+      const tw = tip.offsetWidth;
+      tip.style.left = Math.min(px + 14, el.clientWidth - tw - 4) + 'px';
+      tip.style.top = (py + 14) + 'px';
+    })
+    .on('mouseleave', () => { tip.hidden = true; })
+    .on('click', (ev, d) => { onPick(d.nombre === sel ? '' : d.nombre, d); window.vtLimite = 100; });
+};
+
+dash.draw('grupos', (el) => {
+  vtBarras(el, dash.data('por_grupo'), dash.params().grupo, (v) => dash.setParams({ grupo: v }),
+    'Barras apiladas con la duración de las tres etapas para Delegaciones y otras instituciones');
+});
+dash.draw('grupos-tabla', (tb) => {
+  const c = dash.data('por_grupo');
+  tb.replaceChildren();
+  if (c.status !== 'ok' || !Array.isArray(c.data)) {
+    const tr = tb.insertRow(); const td = tr.insertCell(); td.colSpan = 7;
+    td.textContent = c.status === 'error' ? 'No se pudo calcular la comparación.' : '—';
+    return;
+  }
+  c.data.forEach((r) => {
+    const tr = tb.insertRow(); tr.dataset.key = encodeURIComponent(r.nombre);
+    tr.insertCell().textContent = r.nombre;
+    const n = tr.insertCell(); n.className = 'num'; n.textContent = d3.format(',')(r.casos).replace(/,/g, '.');
+    const mo = tr.insertCell(); mo.className = 'num'; mo.textContent = vtFmtMonto(r.monto);
+    ['e1', 'e2', 'e3', 'total'].forEach((k) => { const td = tr.insertCell(); td.className = 'num'; td.textContent = vtFmt(r[k]); });
+  });
+});
+dash.draw('regiones', (el) => {
+  vtBarras(el, dash.data('por_region'), dash.params().region, (v, d) => {
+    if (d.nivel === 'delegacion') dash.setParams({ inst: dash.params().inst === d.nombre ? '' : d.nombre });
+    else dash.setParams({ region: v, inst: '' });
+  },
+    'Barras apiladas con la duración de las tres etapas para las Delegaciones de cada región');
+});
+
+// Barras apiladas por institución
+dash.draw('barras', (el) => {
+  const c = dash.data('por_institucion');
+  el.replaceChildren();
+  if (c.status !== 'ok' || !Array.isArray(c.data)) {
+    const p = document.createElement('p'); p.className = 'muted';
+    p.textContent = c.status === 'error' ? 'No se pudo dibujar el gráfico.' : '—';
+    el.append(p); return;
+  }
+  const data = c.data;
+  if (!data.length) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'No hay casos con estos filtros.'; el.append(p); return; }
+  const prm = dash.params();
+  const W = Math.max(300, el.clientWidth);
+  const rowH = 22, gap = 6;
+  const meas = d3.select(el).append('svg').attr('width', 10).attr('height', 10);
+  let labW = 0;
+  data.forEach((d) => { const t = meas.append('text').text(d.institucion); labW = Math.max(labW, t.node().getComputedTextLength()); });
+  meas.remove();
+  labW = Math.min(labW + 10, W * 0.42);
+  const m = { t: 4, r: 56, b: 26, l: labW };
+  const H = m.t + m.b + data.length * (rowH + gap);
+  const x = d3.scaleLinear().domain([0, d3.max(data, (d) => d.total) || 1]).nice().range([m.l, W - m.r]);
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img')
+    .attr('aria-label', 'Barras apiladas con la duración de las tres etapas para cada institución');
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor((W - m.l) / 90))))
+    .call((g) => { g.select('.domain').style('stroke', 'var(--cds-chart-axis)'); g.selectAll('.tick line').attr('y2', -(H - m.t - m.b)).style('stroke', 'var(--cds-chart-grid)'); });
+  const y = (i) => m.t + i * (rowH + gap);
+  const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; el.append(tip);
+  const g = svg.selectAll('g.fila').data(data).join('g').attr('class', 'fila').attr('transform', (d, i) => `translate(0,${y(i)})`).style('cursor', 'pointer');
+  g.append('text').attr('x', m.l - 8).attr('y', rowH / 2).attr('dy', '0.35em').attr('text-anchor', 'end')
+    .style('font-weight', (d) => d.institucion === prm.inst ? '600' : null)
+    .text((d) => d.institucion.length > 40 ? d.institucion.slice(0, 38) + '…' : d.institucion);
+  g.each(function (d) {
+    let x0 = 0; const gg = d3.select(this);
+    ['e1', 'e2', 'e3'].forEach((e, i) => {
+      const v = d[e] || 0; if (!v) return;
+      const x1 = x(x0) + (x0 ? 1 : 0), w = Math.max(1, x(x0 + v) - x(x0) - (x0 ? 1 : 0) - 1);
+      gg.append('rect').attr('x', x1).attr('y', 0).attr('width', w).attr('height', rowH).attr('rx', 3).style('fill', dash.colors[i])
+        .style('opacity', prm.inst && d.institucion !== prm.inst ? 0.35 : 1);
+      x0 += v;
+    });
+    gg.append('text').attr('x', x(d.total) + 6).attr('y', rowH / 2).attr('dy', '0.35em').text(vtFmt(d.total));
+  });
+  g.append('rect').attr('x', 0).attr('y', -gap / 2).attr('width', W).attr('height', rowH + gap).style('fill', 'transparent')
+    .on('mousemove', function (ev, d) {
+      const [px, py] = d3.pointer(ev, el);
+      tip.replaceChildren();
+      const b = document.createElement('b'); b.textContent = d.institucion; tip.append(b);
+      [['1. Emergencia → Oficio', d.e1, d.n_e1], ['2. Oficio → Resolución', d.e2, d.n_e2], ['3. Resolución → Transferencia', d.e3, d.n_e3]].forEach(([n, v, k], i) => {
+        const f = document.createElement('div'); f.className = 'fila';
+        const a = document.createElement('span'); const sw = document.createElement('i'); sw.className = 'sw'; sw.style.background = dash.colors[i]; sw.style.marginRight = '6px';
+        a.append(sw, n); const s = document.createElement('span'); s.textContent = vtFmt(v) + ' (n=' + k + ')';
+        f.append(a, s); tip.append(f);
+      });
+      const f = document.createElement('div'); f.className = 'fila'; const a = document.createElement('span'); a.textContent = 'Suma · ' + d.casos + ' oficios';
+      const s = document.createElement('span'); s.textContent = vtFmt(d.total) + ' ' + vtUnidad(prm); f.append(a, s); tip.append(f);
+      const fm = document.createElement('div'); fm.className = 'fila'; const am = document.createElement('span'); am.textContent = 'Monto solicitado';
+      const sm = document.createElement('span'); sm.textContent = vtFmtMonto(d.monto); fm.append(am, sm); tip.append(fm);
+      tip.hidden = false;
+      const tw = tip.offsetWidth;
+      tip.style.left = Math.min(px + 14, el.clientWidth - tw - 4) + 'px';
+      tip.style.top = (py + 14) + 'px';
+    })
+    .on('mouseleave', () => { tip.hidden = true; })
+    .on('click', (ev, d) => { dash.setParams({ inst: prm.inst === d.institucion ? '' : d.institucion }); window.vtLimite = 100; });
+});
+
+// Líneas mensuales
+dash.draw('lineas', (el) => {
+  const c = dash.data('tendencia');
+  el.replaceChildren();
+  if (c.status !== 'ok' || !Array.isArray(c.data)) {
+    const p = document.createElement('p'); p.className = 'muted';
+    p.textContent = c.status === 'error' ? 'No se pudo dibujar el gráfico.' : '—';
+    el.append(p); return;
+  }
+  if (!c.data.length) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'No hay casos con estos filtros.'; el.append(p); return; }
+  const prm = dash.params();
+  const parse = d3.utcParse('%Y-%m');
+  const data = c.data.map((d) => Object.assign({}, d, { t: parse(d.mes) }));
+  const W = Math.max(280, el.clientWidth), H = 260;
+  const m = { t: 10, r: 14, b: 28, l: 44 };
+  const x = d3.scaleUtc().domain(d3.extent(data, (d) => d.t)).range([m.l, W - m.r]);
+  const yv = d3.scaleLinear().domain([0, d3.max(data, (d) => d.valor) || 1]).nice().range([H - m.b, m.t]);
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img')
+    .attr('aria-label', 'Líneas con la duración mensual de cada etapa según el mes del oficio');
+  svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(yv).ticks(5))
+    .call((g) => { g.select('.domain').remove(); g.selectAll('.tick line').attr('x2', W - m.l - m.r).style('stroke', 'var(--cds-chart-grid)'); });
+  const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor(W / 90))).tickFormat((d) => meses[d.getUTCMonth()] + ' ' + String(d.getUTCFullYear()).slice(2)))
+    .call((g) => g.select('.domain').style('stroke', 'var(--cds-chart-axis)'));
+  const byE = d3.group(data, (d) => d.etapa);
+  ['e1', 'e2', 'e3'].forEach((e, i) => {
+    const s = (byE.get(e) || []);
+    svg.append('path').datum(s).attr('fill', 'none').style('stroke', dash.colors[i]).attr('stroke-width', 2)
+      .attr('d', d3.line().x((d) => x(d.t)).y((d) => yv(d.valor)));
+  });
+  const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; el.append(tip);
+  const cross = svg.append('line').attr('y1', m.t).attr('y2', H - m.b).style('stroke', 'var(--cds-chart-reference)').style('opacity', 0);
+  const dots = svg.append('g');
+  const ts = Array.from(new Set(data.map((d) => +d.t))).sort((a, b) => a - b);
+  svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).style('fill', 'transparent')
+    .on('mousemove', (ev) => {
+      const [px, py] = d3.pointer(ev, el);
+      const t0 = x.invert(px); const i = d3.bisectCenter(ts, +t0); const t = ts[i];
+      cross.attr('x1', x(t)).attr('x2', x(t)).style('opacity', 1);
+      const rows = data.filter((d) => +d.t === t);
+      dots.selectAll('circle').data(rows).join('circle').attr('cx', (d) => x(d.t)).attr('cy', (d) => yv(d.valor)).attr('r', 4)
+        .style('fill', (d) => dash.colors[['e1', 'e2', 'e3'].indexOf(d.etapa)]).style('stroke', 'var(--color-panel)').attr('stroke-width', 2);
+      tip.replaceChildren();
+      const b = document.createElement('b'); const dt = new Date(t); b.textContent = 'Oficios de ' + meses[dt.getUTCMonth()] + ' ' + dt.getUTCFullYear(); tip.append(b);
+      ['e1', 'e2', 'e3'].forEach((e, k) => {
+        const r = rows.find((d) => d.etapa === e);
+        const f = document.createElement('div'); f.className = 'fila';
+        const a = document.createElement('span'); const sw = document.createElement('i'); sw.className = 'sw'; sw.style.background = dash.colors[k]; sw.style.marginRight = '6px';
+        a.append(sw, vtNombres[e]); const s = document.createElement('span'); s.textContent = r ? vtFmt(r.valor) + ' (n=' + r.casos + ')' : '—';
+        f.append(a, s); tip.append(f);
+      });
+      tip.hidden = false;
+      const tw = tip.offsetWidth;
+      tip.style.left = (px + 14 + tw > el.clientWidth ? px - tw - 14 : px + 14) + 'px';
+      tip.style.top = Math.max(0, py - 20) + 'px';
+    })
+    .on('mouseleave', () => { tip.hidden = true; cross.style('opacity', 0); dots.selectAll('circle').remove(); });
+});
+</script>
+
+<script>
+// Tabla caso a caso
+function vtCasosFiltrados() {
+  const c = dash.data('casos');
+  if (c.status !== 'ok') return null;
+  const p = dash.params();
+  let rows = vtFiltrar(c.data, p);
+  const q = window.vtBusqueda;
+  if (q) rows = rows.filter((r) => [r.n_oficio, r.id_oficio, r.institucion, r.region, r.comunas, r.detalle_emergencia, r.n_resolucion]
+    .some((v) => v != null && String(v).toLowerCase().includes(q)));
+  const campo = (r, k) => {
+    if (k === 'tot') return vtEtapas.every((e) => r['estado_' + e] === 'completa') ? vtEtapas.reduce((s, e) => s + r[vtCampo(p, e)], 0) : null;
+    if (vtEtapas.includes(k)) return r[vtCampo(p, k)];
+    return r[k];
+  };
+  const o = window.vtOrden;
+  rows = rows.slice().sort((a, b) => {
+    const va = campo(a, o.campo), vb = campo(b, o.campo);
+    if (va == null && vb == null) return 0; if (va == null) return 1; if (vb == null) return -1;
+    return (va < vb ? -1 : va > vb ? 1 : 0) * o.dir;
+  });
+  return { rows, campo, p };
+}
+
+dash.draw('conteo', (el) => {
+  const r = vtCasosFiltrados();
+  if (!r) { el.textContent = '—'; return; }
+  const n = r.rows.length;
+  el.textContent = 'Mostrando ' + Math.min(n, window.vtLimite) + ' de ' + d3.format(',')(n).replace(/,/g, '.') + ' oficios';
+  document.querySelectorAll('#mas').forEach((b) => { b.hidden = n <= window.vtLimite; });
+});
+
+dash.draw('tabla', (tb) => {
+  const c = dash.data('casos');
+  tb.replaceChildren();
+  if (c.status !== 'ok') {
+    const tr = tb.insertRow(); const td = tr.insertCell(); td.colSpan = 14;
+    td.textContent = c.status === 'error' ? 'No se pudieron cargar los casos.' : '—';
+    return;
+  }
+  const { rows, campo, p } = vtCasosFiltrados();
+  const maxTot = 400;
+  const fe = (s) => vtFmtFecha(s);
+  rows.slice(0, window.vtLimite).forEach((r) => {
+    const tr = tb.insertRow();
+    tr.dataset.key = encodeURIComponent(r.id_oficio);
+    const add = (txt, cls) => { const td = tr.insertCell(); td.textContent = txt; if (cls) td.className = cls; return td; };
+    add(r.n_oficio != null ? String(r.n_oficio) : '—').title = 'ID DOC ' + r.id_oficio;
+    add(fe(r.f_oficio));
+    add(r.institucion);
+    add(r.tipo_emergencia);
+    add(r.monto_solicitado != null ? '$' + vtMiles(r.monto_solicitado) : '—', 'num');
+    add(fe(r.f_emergencia));
+    const etapa = (e) => {
+      const st = r['estado_' + e], v = r[vtCampo(p, e)];
+      if (st === 'completa') return add(vtFmt(v), 'num');
+      if (st === 'en_curso') return add(vtFmt(v), 'num curso');
+      if (st === 'inconsistente') return add('⚠', 'num mal');
+      if (st === 'anulado') return add('Anulado', 'num curso');
+      return add('—', 'num');
+    };
+    etapa('e1'); add(fe(r.f_resolucion)); etapa('e2'); add(fe(r.f_transferencia)); etapa('e3');
+    const t = campo(r, 'tot'); add(t == null ? '—' : vtFmt(t), 'num');
+    add(r.estado);
+    const tdB = tr.insertCell(); const bar = document.createElement('div'); bar.className = 'barra';
+    vtEtapas.forEach((e, i) => {
+      const st = r['estado_' + e], v = r[vtCampo(p, e)];
+      if ((st === 'completa' || st === 'en_curso') && v > 0) {
+        const s = document.createElement('i'); s.style.width = Math.max(2, Math.min(v, maxTot) / maxTot * 160) + 'px';
+        s.style.background = dash.colors[i]; if (st === 'en_curso') s.className = 'curso';
+        s.title = vtNombres[e] + ': ' + vtFmt(v) + (st === 'en_curso' ? ' (en curso)' : '');
+        bar.append(s);
+      }
+    });
+    tdB.append(bar);
+  });
+});
+</script>
