@@ -1,3 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiempos de tramitación de recursos de emergencia</title>
+<script src="d3.min.js"></script>
+<style>
+:root {
+  --font-anthropic-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-anthropic-serif: Georgia, "Times New Roman", serif;
+  --color-bg: #f7f6f3; --color-panel: #ffffff; --color-fg: #1f1e1c; --color-fg-muted: #6b6963;
+  --color-border-line: #e3e1dc; --color-warn: #b45309;
+  --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 16px; --cds-gap-xl: 28px;
+  --cds-font-size-title: 28px; --cds-font-size-heading: 17px; --cds-font-size-caption: 13px;
+  --cds-font-weight-medium: 600; --cds-radius: 8px; --cds-pad-lg: 20px;
+  --cds-text-secondary: #6b6963; --cds-surface-popover: #ffffff; --cds-border: #e3e1dc;
+  --cds-shadow-popover: 0 4px 16px rgba(0,0,0,.12);
+  --cds-chart-axis: #b9b6ae; --cds-chart-grid: #eeece7; --cds-chart-reference: #8a877f;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #1c1b19; --color-panel: #262522; --color-fg: #ecebe7; --color-fg-muted: #a3a09a;
+    --color-border-line: #3a3935; --color-warn: #f59e0b;
+    --cds-text-secondary: #a3a09a; --cds-surface-popover: #2f2e2b; --cds-border: #3a3935;
+    --cds-shadow-popover: 0 4px 16px rgba(0,0,0,.5);
+    --cds-chart-axis: #5a5853; --cds-chart-grid: #33322e; --cds-chart-reference: #8a877f;
+  }
+}
+html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-family: var(--font-anthropic-sans); }
+body { padding: 24px; max-width: 1400px; margin: 0 auto; box-sizing: border-box; }
+.vt .scroll-y { overflow-x: hidden; }
+select.dash-select { font: inherit; font-size: var(--cds-font-size-caption); padding: 6px 8px; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-panel); color: var(--color-fg); }
+.dash-skeleton { color: transparent !important; background: var(--color-border-line); border-radius: 4px; animation: dashpulse 1.2s ease-in-out infinite; }
+@keyframes dashpulse { 50% { opacity: .5; } }
+</style>
+<script>
+// Motor mínimo que reemplaza al visor de dashboards de Claude: parámetros, cálculos y dibujos.
+(function () {
+  const calcs = {}, draws = {}, onData = [];
+  let params = {}, cache = {}, casos = { status: 'loading', data: null, meta: [] };
+  const colors = ['#2a78d6', '#e08a2c', '#3a9c6b'];
+  function data(name) {
+    if (name === 'casos') return casos;
+    if (cache[name]) return cache[name];
+    const c = calcs[name];
+    if (!c) return { status: 'error', data: null };
+    const ins = c.inputs.map(data);
+    let out;
+    if (ins.some((i) => i.status === 'error')) out = { status: 'error', data: null };
+    else if (ins.some((i) => i.status !== 'ok')) out = { status: 'loading', data: null };
+    else { try { out = { status: 'ok', data: c.fn.apply(null, ins.map((i) => i.data)) }; } catch (e) { console.error(name, e); out = { status: 'error', data: null }; } }
+    return (cache[name] = out);
+  }
+  function run(name) {
+    document.querySelectorAll('[data-draw="' + name + '"]').forEach((el) => { try { draws[name](el); } catch (e) { console.error(name, e); } });
+  }
+  function renderAll() {
+    cache = {};
+    onData.forEach((f) => f());
+    Object.keys(draws).forEach(run);
+  }
+  function guardarHash() {
+    const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString();
+    history.replaceState(null, '', q ? '#' + q : location.pathname + location.search);
+  }
+  try { params = Object.fromEntries(new URLSearchParams(location.hash.slice(1))); } catch (e) { params = {}; }
+  window.dash = {
+    colors,
+    calc(name, def) { calcs[name] = def; },
+    draw(name, fn) { if (fn) { draws[name] = fn; if (document.readyState !== 'loading') run(name); } else if (draws[name]) { cache = {}; run(name); } },
+    data,
+    params() { return Object.assign({}, params); },
+    setParams(o) { params = Object.assign({}, params, o); guardarHash(); renderAll(); },
+    resetParams() { params = {}; guardarHash(); renderAll(); },
+    onData(fn) { onData.push(fn); }
+  };
+  document.addEventListener('DOMContentLoaded', () => {
+    renderAll();
+    fetch('casos.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then((j) => { casos = { status: 'ok', data: j.rows, meta: j.meta || [] }; renderAll(); })
+      .catch((e) => { console.error(e); casos = { status: 'error', data: null, meta: [] }; renderAll(); });
+    let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(renderAll, 150); });
+  });
+})();
+</script>
+</head>
+<body>
 <meta name="dash-one-writer">
 <meta name="dash-form" content="dashboard">
 <style>
@@ -826,3 +914,6 @@ dash.draw('tabla', (tb) => {
   });
 });
 </script>
+
+</body>
+</html>

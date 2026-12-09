@@ -14,7 +14,9 @@ Los tiempos se calculan en días corridos y en días hábiles (lunes a viernes, 
 
 | Archivo | Descripción |
 |---|---|
-| `index.html` | Página del dashboard (filtros, indicadores, gráficos y tabla caso a caso). |
+| `index.html` | Dashboard autónomo (filtros, indicadores, gráficos y tabla caso a caso). Es la página publicada en GitHub Pages. |
+| `d3.min.js` | Librería D3 v7.9.0 (licencia ISC) usada por los gráficos. |
+| `claude-artifact/index.html` | Versión original para el visor de dashboards de Claude. |
 | `casos.json` | Datos procesados: un registro por oficio (`ID DOC OFICIO`) con fechas, montos y duración de cada etapa. |
 | `prep_casos.py` | Script que lee la hoja `Matriz` del Excel y genera `casos.json`. |
 
@@ -35,6 +37,15 @@ python prep_casos.py "2026 - MATRIZ DE EMERGENCIAS.xlsx" casos.json
 - Casos "en curso" se miden hasta la fecha de corte (último `FECHA MOVIMIENTO`).
 - Cada Delegación (DPR/DPP) se asigna a su región oficial.
 
-## Nota técnica
+## Ver el visualizador
 
-`index.html` fue construido para el visor de dashboards de Claude (usa sus estilos y su motor de datos), por lo que al abrirlo directamente en un navegador no se verá completo. Para publicarlo en GitHub Pages se necesitaría una versión autónoma.
+Publicado en GitHub Pages: https://ugre-grd.github.io/visualizador-gestion-tramite/
+
+Para verlo en local, sirve la carpeta con un servidor web (abrir el archivo directo no permite cargar `casos.json`):
+
+```bash
+python -m http.server 8000
+# luego abrir http://localhost:8000
+```
+
+Los filtros elegidos quedan en la dirección de la página, así que se puede compartir un enlace con una vista filtrada.
